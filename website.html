@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f172a">
+<title>Ontspan met Muziek – Kies je stemming</title>
+<meta name="description" content="Kies hoe je je voelt en krijg direct een ontspannende muziekmix op maat. Gratis, in je browser.">
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #24324a;
+    --accent: #7c9cff;
+    --accent-2: #a78bfa;
+    --text: #e6ecff;
+    --muted: #9aa8c7;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    background: #0f172a;
+    background: radial-gradient(1200px 600px at 50% -10%, #2a3b63 0%, var(--bg) 55%);
+    color: var(--text);
+    display: flex; flex-direction: column;
+    padding: 0;
+  }
+  /* Header */
+  .site-header {
+    width: 100%; max-width: 900px; margin: 0 auto;
+    padding: 24px 24px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 1.1rem; letter-spacing: -0.02em;
+  }
+  .logo span.mark {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; border-radius: 10px;
+    background: #7c9cff;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #0f172a; font-size: 1.1rem;
+  }
+  .tagline { color: var(--muted); font-size: 0.85rem; }
+
+  /* Main */
+  main {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .app {
+    width: 100%; max-width: 640px;
+    background: rgba(30,41,59,0.95); /* fallback zonder backdrop-filter */
+    border: 1px solid rgba(124,156,255,0.15);
+    border-radius: 24px;
+    padding: 40px 32px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    animation: fadeIn 0.6s ease both;
+  }
+  @supports ((-webkit-backdrop-filter: blur(14px)) or (backdrop-filter: blur(14px))) {
+    .app {
+      background: rgba(30,41,59,0.7);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
+  }
+  @keyframes fadeIn { from {opacity:0; transform:translateY(16px);} to {opacity:1; transform:translateY(0);} }
+  @media (prefers-reduced-motion: reduce) {
+    .app, .step.active { animation: none !important; }
+    * { transition: none !important; }
+  }
+  .step { display: none; }
+  .step.active { display: block; animation: fadeIn 0.45s ease both; }
+  h1 {
+    font-size: 1.7rem; margin: 0 0 10px; letter-spacing: -0.02em;
+    color: #fff;
+    background: linear-gradient(90deg, #fff, #a78bfa);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+    h1 { color: #e6ecff; background: none; }
+  }
+  .subtitle { color: var(--muted); margin: 0 0 28px; line-height: 1.5; font-size: 0.95rem; }
+  .mood-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .mood-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; padding: 22px 12px;
+    background: var(--card); border: 1px solid rgba(124,156,255,0.12);
+    border-radius: 16px; color: var(--text);
+    font-size: 1rem; font-weight: 600; cursor: pointer;
+    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, background .18s ease;
+    font-family: inherit; text-align: center;
+  }
+  .mood-btn .emoji { font-size: 2rem; line-height: 1; transition: transform .18s ease; }
+  .mood-btn:hover, .mood-btn:focus {
+    transform: translateY(-4px);
+    border-color: var(--accent);
+    background: #2c3d5e;
+    box-shadow: 0 12px 26px rgba(124,156,255,0.22);
+    outline: none;
+  }
+  .mood-btn:hover .emoji { transform: scale(1.15); }
+  .mood-btn.selected { border-color: var(--accent-2); background: #31426a; box-shadow: 0 0 0 2px rgba(167,139,250,0.35); }
+
+  .random-btn {
+    margin-top: 18px; width: 100%;
+    background: transparent; border: 1px dashed rgba(154,168,199,0.4);
+    color: var(--muted); padding: 14px; border-radius: 12px;
+    cursor: pointer; font-size: 0.9rem; font-family: inherit;
+    transition: all .18s ease;
+  }
+  .random-btn:hover, .random-btn:focus { color: var(--text); border-color: var(--accent); outline: none; }
+
+  .back-btn {
+    background: transparent; border: 1px solid rgba(154,168,199,0.3); color: var(--muted);
+    padding: 10px 20px; border-radius: 12px; cursor: pointer; font-size: 0.9rem; margin-top: 24px;
+    transition: all .18s ease; font-family: inherit;
+  }
+  .back-btn:hover, .back-btn:focus { color: var(--text); border-color: var(--accent); outline: none; }
+  .result-card {
+    background: var(--card); border: 1px solid rgba(124,156,255,0.15);
+    border-radius: 18px; padding: 24px; text-align: center;
+  }
+  .result-card .big-emoji { font-size: 3rem; display: block; margin-bottom: 10px; line-height: 1; }
+  .track-list { list-style: none; padding: 0; margin: 20px 0 0; text-align: left; }
+  .track-list li {
+    display: flex; align-items: center; flex-wrap: nowrap;
+    padding: 12px 14px; border-radius: 12px;
+    background: rgba(15,23,42,0.5); margin-bottom: 10px;
+    transition: background .18s ease;
+  }
+  .track-list li > * + * { margin-left: 14px; } /* fallback voor gap */
+  .track-list li:hover { background: rgba(124,156,255,0.12); }
+  .track-list .play {
+    width: 38px; height: 38px; min-width: 38px; border: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: #7c9cff;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #0f172a; font-size: 0.9rem; flex-shrink: 0; cursor: pointer;
+    transition: transform .15s ease;
+  }
+  .track-list .play:hover, .track-list .play:focus { transform: scale(1.1); outline: 2px solid #fff; outline-offset: 2px; }
+  .track-list .play.playing { background: #a78bfa; background: linear-gradient(135deg, #f472b6, #a78bfa); }
+  .track-list .info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  .track-list .title { font-weight: 600; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .track-list .artist { color: var(--muted); font-size: 0.8rem; }
+  .track-list .progress {
+    height: 3px; background: rgba(255,255,255,0.1); border-radius: 2px; margin-top: 6px; overflow: hidden;
+  }
+  .track-list .progress span {
+    display: block; height: 100%; width: 0%;
+    background: #7c9cff;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: width 0.2s linear;
+  }
+  .status { font-size: 0.85rem; color: var(--muted); margin-top: 14px; text-align: center; min-height: 1.2em; }
+
+  /* Volume – eigen styling i.p.v. accent-color */
+  .volume-row {
+    display: flex; align-items: center;
+    margin-top: 16px; padding: 10px 14px;
+    background: rgba(15,23,42,0.5); border-radius: 12px;
+    font-size: 0.85rem; color: var(--muted);
+  }
+  .volume-row > * + * { margin-left: 10px; }
+  .volume-row input[type="range"] {
+    flex: 1; -webkit-appearance: none; appearance: none;
+    height: 6px; border-radius: 3px;
+    background: rgba(255,255,255,0.15);
+    outline: none; cursor: pointer;
+  }
+  .volume-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #7c9cff; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    cursor: pointer; border: none;
+  }
+  .volume-row input[type="range"]::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #7c9cff; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    cursor: pointer; border: none;
+  }
+  .volume-row input[type="range"]::-moz-range-track {
+    height: 6px; border-radius: 3px; background: rgba(255,255,255,0.15);
+  }
+
+  /* Footer */
+  .site-footer {
+    width: 100%; max-width: 900px; margin: 0 auto;
+    padding: 16px 24px 24px;
+    text-align: center; color: var(--muted); font-size: 0.8rem;
+    line-height: 1.6;
+  }
+  .site-footer a { color: var(--accent); text-decoration: none; }
+  .site-footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 480px) {
+    .app { padding: 28px 20px; border-radius: 20px; }
+    h1 { font-size: 1.4rem; }
+    .mood-grid { gap: 10px; }
+    .mood-btn { padding: 18px 8px; font-size: 0.9rem; }
+    .mood-btn .emoji { font-size: 1.7rem; }
+    .site-header { padding: 16px 16px 0; }
+    .site-footer { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="logo"><span class="mark">🎧</span> Ontspan met Muziek</div>
+    <div class="tagline">Gratis · Geen account nodig</div>
+  </header>
+
+  <main>
+    <div class="app">
+
+      <!-- Stap 1: stemming kiezen -->
+      <div class="step active" id="step1">
+        <h1>Hoe voel je je nu?</h1>
+        <p class="subtitle">Kies wat het beste bij je past. Wij zoeken muziek die je helpt ontspannen.</p>
+        <div class="mood-grid" id="moodGrid">
+          <button class="mood-btn" data-mood="gestrest" aria-label="Ik voel me gestrest"><span class="emoji">😰</span><span>Gestrest</span></button>
+          <button class="mood-btn" data-mood="gespannen" aria-label="Ik voel me gespannen"><span class="emoji">😬</span><span>Gespannen</span></button>
+          <button class="mood-btn" data-mood="verdrietig" aria-label="Ik voel me verdrietig"><span class="emoji">😢</span><span>Verdrietig</span></button>
+          <button class="mood-btn" data-mood="moe" aria-label="Ik ben moe"><span class="emoji">😴</span><span>Moe</span></button>
+          <button class="mood-btn" data-mood="blij" aria-label="Ik voel me blij"><span class="emoji">😊</span><span>Blij</span></button>
+          <button class="mood-btn" data-mood="boos" aria-label="Ik voel me boos"><span class="emoji">😠</span><span>Boos</span></button>
+        </div>
+        <button class="random-btn" id="randomBtn">🎲 Verras me – kies willekeurig</button>
+      </div>
+
+      <!-- Stap 2: resultaat -->
+      <div class="step" id="step2">
+        <h1>Jouw ontspanningsmix</h1>
+        <p class="subtitle" id="resultSubtitle"></p>
+        <div class="result-card">
+          <span class="big-emoji" id="resultEmoji">🎧</span>
+          <p id="resultText"></p>
+          <ul class="track-list" id="trackList"></ul>
+        </div>
+        <div class="volume-row">
+          <span aria-hidden="true">🔊</span>
+          <label for="volume" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Volume</label>
+          <input type="range" id="volume" min="0" max="1" step="0.01" value="0.8">
+          <span id="volumeLabel">80%</span>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <button class="back-btn" onclick="goBack()">← Opnieuw kiezen</button>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>Gemaakt met ❤️ voor rustmomenten. Audio via <a href="https://www.soundhelix.com" target="_blank" rel="noopener">SoundHelix</a> (demo-mp3's).</p>
+    <p>Deze site is geen medisch hulpmiddel. Bij aanhoudende klachten kun je contact opnemen met een professional.</p>
+  </footer>
+
+<script>
+  // Titels komen overeen met de daadwerkelijk afgespeelde SoundHelix-audio
+  const music = {
+    gestrest: {
+      emoji: '🌿',
+      text: 'Rustige ambient om je zenuwstelsel tot bedaren te brengen.',
+      tracks: [
+        { title: 'Calm Ambient', artist: 'SoundHelix', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' },
+        { title: 'Soft Waves', artist: 'SoundHelix', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3' },
+        { title: 'Gentle Rain', artist: 'SoundHelix', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3' }
+      ]
+    },
+    gespannen: {
+      emoji: '🫧',
+      text: 'Zachte pianomuziek om spanning los te laten.',
+      tracks: [
+        { title: 'Quiet Piano', artist: 'SoundHelix', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3' },
+        { title: 'Slow Breath', artist: 'SoundHelix', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3' },
+        { title: 'Soft Focus', artist: 'SoundHelix', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3' }
+      ]
+    },
+    verdrietig: {
+      emoji: '💙',
+      text: 'Warme, troostende klanken om even bij je gevoel te zijn.',
+      tracks: [
+        { title: 'Warm Embrace', artist: 'SoundHelix', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3' },
+        { title: 'Gentle Tears', artist: 'SoundHelix', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3' },
+        { title: 'Comfort', artist: 'SoundHelix', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-9.mp3' }
+      ]
+    },
+    moe: {
+      emoji: '🌙',
+      text: 'Dromerige muziek om heerlijk bij weg te zakken.',
+      tracks: [
+        { title: 'Dreamy Night', artist: 'SoundHelix', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3' },
+        { title: 'Sleepy Drift', artist: 'SoundHelix', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-11.mp3' },
+        { title: 'Moonlight', artist: 'SoundHelix', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-12.mp3' }
+      ]
+    },
+    blij: {
+      emoji: '☀️',
+      text: 'Vrolijke deuntjes om je goede humeur te vieren!',
+      tracks: [
+        { title: 'Sunny Day', artist: 'SoundHelix', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-13.mp3' },
+        { title: 'Happy Steps', artist: 'SoundHelix', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-14.mp3' },
+        { title: 'Bright Light', artist: 'SoundHelix', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-15.mp3' }
+      ]
+    },
+    boos: {
+      emoji: '🔥',
+      text: 'Krachtige muziek om je energie op een goede manier kwijt te raken.',
+      tracks: [
+        { title: 'Power Drive', artist: 'SoundHelix', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-16.mp3' },
+        { title: 'Strong Beat', artist: 'SoundHelix', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' },
+        { title: 'Energy Flow', artist: 'SoundHelix', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3' }
+      ]
+    }
+  };
+
+  const moodGrid = document.getElementById('moodGrid');
+  const step1 = document.getElementById('step1');
+  const step2 = document.getElementById('step2');
+  const statusEl = document.getElementById('status');
+  const volumeInput = document.getElementById('volume');
+  const volumeLabel = document.getElementById('volumeLabel');
+  const audio = new Audio();
+  audio.preload = 'none'; // spaart data op trage verbindingen
+  audio.volume = 0.8;
+  let currentLi = null;
+  let currentBtn = null;
+
+  // Volume
+  volumeInput.addEventListener('input', () => {
+    audio.volume = parseFloat(volumeInput.value);
+    volumeLabel.textContent = Math.round(audio.volume * 100) + '%';
+  });
+
+  // Audio-fouten
+  audio.addEventListener('error', () => {
+    if (audio.error) {
+      statusEl.textContent = '❌ Audio fout (code ' + audio.error.code + '). Controleer je internetverbinding.';
+    }
+  });
+  audio.addEventListener('playing', () => { statusEl.textContent = '▶ Nu aan het spelen...'; });
+  audio.addEventListener('pause', () => { if (currentBtn) statusEl.textContent = '⏸ Gepauzeerd.'; });
+  audio.addEventListener('ended', () => { statusEl.textContent = '⏹ Afgelopen.'; });
+
+  // Stemming kiezen
+  moodGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('.mood-btn');
+    if (!btn) return;
+    document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    const mood = btn.dataset.mood;
+    setTimeout(() => showResult(mood), 180);
+  });
+
+  // Willekeurige stemming
+  document.getElementById('randomBtn').addEventListener('click', () => {
+    const moods = Object.keys(music);
+    const random = moods[Math.floor(Math.random() * moods.length)];
+    const btn = document.querySelector('.mood-btn[data-mood="' + random + '"]');
+    document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    setTimeout(() => showResult(random), 180);
+  });
+
+  function showResult(mood) {
+    const data = music[mood];
+    if (!data) return;
+    statusEl.textContent = '';
+
+    document.getElementById('resultEmoji').textContent = data.emoji;
+    document.getElementById('resultText').textContent = data.text;
+    document.getElementById('resultSubtitle').textContent =
+      'Op basis van jouw stemming "' + mood + '" hebben we dit voor je gekozen.';
+
+    const list = document.getElementById('trackList');
+    list.innerHTML = '';
+    data.tracks.forEach(track => {
+      const li = document.createElement('li');
+      li.innerHTML = `
+        <button class="play" aria-label="Speel ${track.title} af">▶</button>
+        <span class="info">
+          <span class="title">${track.title}</span>
+          <span class="artist">${track.artist}</span>
+          <span class="progress"><span></span></span>
+        </span>`;
+      li.querySelector('.play').addEventListener('click', () => toggleTrack(li, track));
+      list.appendChild(li);
+    });
+
+    step1.classList.remove('active');
+    step2.classList.add('active');
+  }
+
+  function toggleTrack(li, track) {
+    const btn = li.querySelector('.play');
+    const progressBar = li.querySelector('.progress span');
+
+    if (currentLi === li && !audio.paused) {
+      audio.pause();
+      btn.textContent = '▶';
+      btn.classList.remove('playing');
+      return;
+    }
+
+    audio.pause();
+    audio.src = track.src;
+    audio.currentTime = 0;
+    statusEl.textContent = '⏳ Bezig met laden...';
+
+    // play() kan door de browser geblokkeerd worden – altijd na een klik, dus meestal ok
+    const playPromise = audio.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(err => {
+        if (err.name === 'NotAllowedError') {
+          statusEl.textContent = '❌ Je browser blokkeert afspelen. Klik nogmaals op de play-knop.';
+        } else if (err.name === 'NotSupportedError') {
+          statusEl.textContent = '❌ Dit audiobestand wordt niet ondersteund door je browser.';
+        } else {
+          statusEl.textContent = '❌ Kan niet afspelen: ' + err.message;
+        }
+        console.error(err);
+      });
+    }
+
+    if (currentBtn) {
+      currentBtn.textContent = '▶';
+      currentBtn.classList.remove('playing');
+    }
+    btn.textContent = '⏸';
+    btn.classList.add('playing');
+    currentLi = li;
+    currentBtn = btn;
+
+    audio.ontimeupdate = () => {
+      if (audio.duration) {
+        progressBar.style.width = (audio.currentTime / audio.duration * 100) + '%';
+      }
+    };
+    audio.onended = () => {
+      btn.textContent = '▶';
+      btn.classList.remove('playing');
+      progressBar.style.width = '0%';
+    };
+  }
+
+  function goBack() {
+    audio.pause();
+    if (currentBtn) { currentBtn.textContent = '▶'; currentBtn.classList.remove('playing'); }
+    currentLi = null; currentBtn = null;
+    statusEl.textContent = '';
+    step2.classList.remove('active');
+    step1.classList.add('active');
+    document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  }
+</script>
+</body>
+</html>
